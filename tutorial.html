@@ -1,0 +1,1508 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MBO Tutorial - Multiplayer 3D Wereld</title>
+    <style>
+      :root {
+        --bg-1: #f3efe2;
+        --bg-2: #d8eadc;
+        --card: #fffdf7;
+        --line: #dccfb6;
+        --text: #2a2a24;
+        --muted: #5f5c52;
+        --accent: #cf5f2e;
+        --accent-2: #1d7d6b;
+        --ok: #1d7d6b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          linear-gradient(120deg, rgba(207, 95, 46, 0.1), transparent 35%),
+          radial-gradient(circle at 80% 15%, rgba(29, 125, 107, 0.18), transparent 35%),
+          linear-gradient(180deg, var(--bg-1), var(--bg-2));
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        border-right: 1px solid var(--line);
+        background: rgba(255, 253, 247, 0.92);
+        backdrop-filter: blur(8px);
+        padding: 18px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+      }
+
+      .main {
+        padding: 26px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.05);
+      }
+
+      h1,
+      h2,
+      h3 {
+        margin-top: 0;
+      }
+
+      h1 {
+        letter-spacing: 0.4px;
+      }
+
+      .small {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .progress-wrap {
+        height: 16px;
+        background: #efe5d5;
+        border-radius: 999px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+      }
+
+      .progress-bar {
+        width: 0;
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transition: width 0.25s ease;
+      }
+
+      .pill {
+        display: inline-block;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 12px;
+        margin-right: 6px;
+        margin-bottom: 6px;
+        color: var(--muted);
+        background: #fff;
+      }
+
+      .nav-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+
+      .nav-item {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        background: #fff;
+      }
+
+      .story-btn {
+        width: 100%;
+        text-align: left;
+        border: 0;
+        background: transparent;
+        padding: 6px;
+        border-radius: 8px;
+        cursor: pointer;
+        color: var(--text);
+      }
+
+      .story-btn:hover,
+      .story-btn.active {
+        background: rgba(29, 125, 107, 0.12);
+      }
+
+      .check {
+        margin-right: 8px;
+      }
+
+      .steps {
+        margin-top: 4px;
+        margin-bottom: 0;
+        padding-left: 20px;
+      }
+
+      .code {
+        background: #2a2a24;
+        color: #fdf7ea;
+        border-radius: 10px;
+        padding: 12px;
+        overflow-x: auto;
+        font-family: Consolas, Monaco, monospace;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .warn {
+        border-left: 4px solid var(--accent);
+        background: rgba(207, 95, 46, 0.08);
+        padding: 10px;
+        border-radius: 8px;
+      }
+
+      .ok {
+        border-left: 4px solid var(--ok);
+        background: rgba(29, 125, 107, 0.1);
+        padding: 10px;
+        border-radius: 8px;
+      }
+
+      .file-list {
+        margin: 0;
+        padding-left: 20px;
+      }
+
+      .footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 24px;
+      }
+
+      @media (max-width: 980px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          position: static;
+          height: auto;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="card">
+          <h2>Student Roadmap</h2>
+          <p class="small">Werk van boven naar beneden. Vink af wat je klaar hebt.</p>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <p class="small" id="progressText">0 van 16 klaar (0%)</p>
+        </div>
+
+        <div class="card">
+          <h3>Stories</h3>
+          <ul class="nav-list" id="storyList"></ul>
+        </div>
+
+        <div class="card">
+          <h3>Codebase Start</h3>
+          <span class="pill">client/src/main.ts:23</span>
+          <span class="pill">client/src/main.ts:132</span>
+          <span class="pill">server/src/index.ts:22</span>
+          <span class="pill">server/src/rooms/WorldRoom.ts:14</span>
+          <span class="pill">server/src/rooms/schema/WorldState.ts:25</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="card">
+          <h1>Multiplayer 3D Wereld - Uitbreid Tutorial</h1>
+          <p>
+            Dit is geen losse theorie. Dit is een praktische bouwgids op MBO niveau.
+            Je start vanuit de huidige template en breidt stap voor stap uit met coole features.
+          </p>
+          <div class="ok">
+            Doel: je leert waar de code staat, hoe data stroomt, en hoe je veilig nieuwe features toevoegt.
+          </div>
+        </div>
+
+        <div class="card" id="storyDetails"></div>
+
+        <p class="footer">
+          Tip docent: laat studenten na elke 2 stories een mini demo doen in 2 browser tabs.
+        </p>
+      </main>
+    </div>
+
+    <script>
+      const stories = [
+        {
+          id: 1,
+          title: "Setup: lokale start en basischeck",
+          time: "20-30 min",
+          level: "Start",
+          goal: "Project lokaal opstarten en snappen wat client/server is.",
+          files: [
+            "package.json",
+            "client/package.json",
+            "server/package.json",
+            "server/src/index.ts (regel 9, 14, 22)"
+          ],
+          why: "Zonder werkende lokale setup kun je niks debuggen.",
+          steps: [
+            "Run npm install in de root.",
+            "Run npm run dev in de root.",
+            "Open browser op Vite URL.",
+            "Check server health op http://localhost:2567/health.",
+            "Lees server/src/index.ts om te zien waar room \"world\" wordt geregistreerd."
+          ],
+          pseudo: [
+            "start dev -> start client + server",
+            "if health ok then ga door",
+            "if health fail then check poort 2567"
+          ],
+          result: "Je app start en je weet welke processen draaien."
+        },
+        {
+          id: 2,
+          title: "Setup: Supabase project maken",
+          time: "25-30 min",
+          level: "Start",
+          goal: "Supabase project en API keys klaarzetten.",
+          files: [
+            "supabase/schema.sql",
+            ".env.example",
+            ".env"
+          ],
+          why: "Voor guest login en database data heb je Supabase nodig.",
+          steps: [
+            "Maak een nieuw Supabase project.",
+            "Open SQL Editor en plak inhoud van supabase/schema.sql.",
+            "Voer SQL uit.",
+            "Kopieer URL + anon key + service role key.",
+            "Maak .env op basis van .env.example en vul alle velden in."
+          ],
+          pseudo: [
+            "create supabase project",
+            "run schema.sql",
+            "set env vars"
+          ],
+          result: "Database tabellen players en messages bestaan en env is gevuld."
+        },
+        {
+          id: 3,
+          title: "Setup: env en fallback begrijpen",
+          time: "20 min",
+          level: "Start",
+          goal: "Snappen wanneer env nodig is en wanneer fallback werkt.",
+          files: [
+            "client/src/main.ts (regel 104 loginGuest)",
+            "server/src/services/supabase.ts"
+          ],
+          why: "Je voorkomt veel frustratie als je snapt wat er gebeurt zonder keys.",
+          steps: [
+            "Lees loginGuest in client/src/main.ts.",
+            "Lees supabase service op server.",
+            "Test 1x met lege env key en 1x met gevulde key.",
+            "Noteer verschil in gedrag in eigen woorden."
+          ],
+          pseudo: [
+            "if env missing -> random guest id",
+            "if env exists -> signInAnonymously",
+            "server upsert alleen als supabase client bestaat"
+          ],
+          result: "Je snapt waarom lokaal testen nog werkt zonder complete cloud setup."
+        },
+        {
+          id: 4,
+          title: "Codebase tour: client render loop",
+          time: "25 min",
+          level: "Basis",
+          goal: "Snappen hoe Three.js scene elke frame wordt geupdate.",
+          files: [
+            "client/src/main.ts (regel 23 scene)",
+            "client/src/main.ts (regel 52 localPlayer)",
+            "client/src/main.ts (regel 171 loop)"
+          ],
+          why: "Game-code draait in een loop. Dat is de kern van realtime apps.",
+          steps: [
+            "Zoek scene, camera, renderer.",
+            "Zoek loop() en requestAnimationFrame.",
+            "Voeg een tijdelijke console.log toe om frame updates te zien.",
+            "Verwijder console.log weer."
+          ],
+          pseudo: [
+            "while game is running",
+            "  move player",
+            "  render scene",
+            "  next frame"
+          ],
+          result: "Je begrijpt waar beweging en rendering plaatsvinden."
+        },
+        {
+          id: 5,
+          title: "Feature: sprint (Shift) toevoegen",
+          time: "30 min",
+          level: "Basis",
+          goal: "Sneller lopen met Shift.",
+          files: [
+            "client/src/main.ts (regel 72 moveLocalPlayer)"
+          ],
+          why: "Kleine gameplay verbeteringen leren je input logic aanpassen.",
+          steps: [
+            "Lees moveLocalPlayer().",
+            "Detecteer shift key in keys set.",
+            "Maak speed = 4 of 7 bij sprint.",
+            "Test sprint in browser."
+          ],
+          pseudo: [
+            "speed = 4",
+            "if shift pressed -> speed = 7",
+            "apply movement with speed"
+          ],
+          result: "Speler heeft normale loop en sprint mode."
+        },
+        {
+          id: 6,
+          title: "Feature: spelernaam boven remote speler",
+          time: "30 min",
+          level: "Basis",
+          goal: "Andere spelers krijgen een zichtbaar label.",
+          files: [
+            "client/src/main.ts (regel 122 createRemotePlayer)",
+            "client/index.html"
+          ],
+          why: "Feedback maakt multiplayer direct duidelijker.",
+          steps: [
+            "Maak simpele HTML overlay of canvas label per remote speler.",
+            "Gebruik player.name uit state.",
+            "Update label positie als speler beweegt.",
+            "Verwijder label bij onRemove."
+          ],
+          pseudo: [
+            "onAdd remote player -> create mesh + label",
+            "onChange -> update mesh pos + label pos",
+            "onRemove -> remove mesh + label"
+          ],
+          result: "Je ziet welke speler wie is."
+        },
+        {
+          id: 7,
+          title: "Codebase tour: server room flow",
+          time: "25 min",
+          level: "Basis",
+          goal: "Snappen wat server doet bij join, move, leave.",
+          files: [
+            "server/src/rooms/WorldRoom.ts (regel 14 onCreate)",
+            "server/src/rooms/WorldRoom.ts (regel 27 onJoin)",
+            "server/src/rooms/WorldRoom.ts (regel 35 onLeave)"
+          ],
+          why: "Multiplayer bugs los je vaak op in room logic.",
+          steps: [
+            "Lees onCreate -> waar messages worden ontvangen.",
+            "Lees onJoin -> waar speler in state komt.",
+            "Lees onLeave -> waar speler wordt verwijderd.",
+            "Schrijf in 5 zinnen hoe data loopt."
+          ],
+          pseudo: [
+            "client joins -> create Player -> state.players.set",
+            "client move msg -> update x y z",
+            "client leave -> state.players.delete"
+          ],
+          result: "Je weet waar je server-features moet toevoegen."
+        },
+        {
+          id: 8,
+          title: "Feature: wereldgrenzen",
+          time: "30 min",
+          level: "Basis",
+          goal: "Speler kan niet buiten de map lopen.",
+          files: [
+            "client/src/main.ts (regel 72 moveLocalPlayer)"
+          ],
+          why: "Je leert gameplay rules afdwingen.",
+          steps: [
+            "Kies mapgrens, bv min/max = -18 en 18.",
+            "Clamp x en z na beweging.",
+            "Test door tegen rand te lopen."
+          ],
+          pseudo: [
+            "x = clamp(x, -18, 18)",
+            "z = clamp(z, -18, 18)"
+          ],
+          result: "Speler blijft binnen de speelwereld."
+        },
+        {
+          id: 9,
+          title: "Feature: simpele minimap",
+          time: "30 min",
+          level: "Uitbreiding",
+          goal: "Kleine 2D kaart met jouw positie.",
+          files: [
+            "client/index.html",
+            "client/src/main.ts"
+          ],
+          why: "UI en gameplay combineren is goede oefening.",
+          steps: [
+            "Maak rechtsboven een minimap div of canvas.",
+            "Projecteer speler x/z naar 2D coordinaten.",
+            "Update minimap elke frame."
+          ],
+          pseudo: [
+            "mapX = normalize(player.x)",
+            "mapY = normalize(player.z)",
+            "draw dot on minimap"
+          ],
+          result: "Je hebt live positie-feedback."
+        },
+        {
+          id: 10,
+          title: "Feature: chat MVP",
+          time: "30 min",
+          level: "Uitbreiding",
+          goal: "Spelers sturen korte berichten in room.",
+          files: [
+            "client/index.html",
+            "client/src/main.ts",
+            "server/src/rooms/WorldRoom.ts"
+          ],
+          why: "Realtime events naast movement leren is belangrijk.",
+          steps: [
+            "Maak chat input + send knop in HUD.",
+            "Stuur bericht naar server via room.send('chat').",
+            "Server broadcast chat event naar room.",
+            "Client toont laatste 10 berichten."
+          ],
+          pseudo: [
+            "client -> send chat",
+            "server -> broadcast chat",
+            "clients -> append message list"
+          ],
+          result: "Je hebt werkende multiplayer chat."
+        },
+        {
+          id: 11,
+          title: "Feature: chat opslaan in Supabase",
+          time: "30 min",
+          level: "Uitbreiding",
+          goal: "Nieuwe chatberichten naar messages tabel schrijven.",
+          files: [
+            "server/src/services/supabase.ts",
+            "server/src/rooms/WorldRoom.ts",
+            "supabase/schema.sql"
+          ],
+          why: "Je leert realtime + opslag combineren.",
+          steps: [
+            "Maak saveMessage functie in supabase service.",
+            "Roep saveMessage aan bij chat event.",
+            "Check messages tabel in Supabase dashboard."
+          ],
+          pseudo: [
+            "on chat message",
+            "  insert into messages(player_id, text)",
+            "  ignore fail if db offline"
+          ],
+          result: "Chat staat in database."
+        },
+        {
+          id: 12,
+          title: "Feature: spawn punten",
+          time: "25 min",
+          level: "Uitbreiding",
+          goal: "Spelers starten op random positie.",
+          files: [
+            "server/src/rooms/WorldRoom.ts"
+          ],
+          why: "Je leert server-authority voor startstate.",
+          steps: [
+            "Maak array met spawn punten.",
+            "Kies random punt bij onJoin.",
+            "Zet player.x en player.z op spawn."
+          ],
+          pseudo: [
+            "spawn = random(spawnPoints)",
+            "player.x = spawn.x",
+            "player.z = spawn.z"
+          ],
+          result: "Spelers komen niet meer allemaal op 0,0."
+        },
+        {
+          id: 13,
+          title: "Feature: kleur kiezen per speler",
+          time: "30 min",
+          level: "Uitbreiding",
+          goal: "Elke speler krijgt een eigen kleur.",
+          files: [
+            "server/src/rooms/schema/WorldState.ts",
+            "server/src/rooms/WorldRoom.ts",
+            "client/src/main.ts"
+          ],
+          why: "Je leert state uitbreiden met extra veld.",
+          steps: [
+            "Voeg color field toe aan Player schema.",
+            "Geef random kleur bij onJoin.",
+            "Gebruik kleur op client mesh materiaal."
+          ],
+          pseudo: [
+            "player.color = randomHex()",
+            "onAdd -> mesh.material.color = player.color"
+          ],
+          result: "Elke speler is visueel uniek."
+        },
+        {
+          id: 14,
+          title: "Feature: reconnect vriendelijk maken",
+          time: "25 min",
+          level: "Uitbreiding",
+          goal: "Nette melding en retry-knop bij connect fout.",
+          files: [
+            "client/index.html",
+            "client/src/main.ts"
+          ],
+          why: "Echte apps hebben nette foutpaden nodig.",
+          steps: [
+            "Maak retry knop in HUD.",
+            "Bij connect error: toon knop + fouttekst.",
+            "Klik retry -> opnieuw connectMultiplayer() proberen."
+          ],
+          pseudo: [
+            "if connect fails -> show retry button",
+            "on retry click -> connectMultiplayer()"
+          ],
+          result: "Je app voelt robuuster voor gebruikers."
+        },
+        {
+          id: 15,
+          title: "Feature: eenvoudige score (tijd online)",
+          time: "30 min",
+          level: "Challenge",
+          goal: "Toon hoe lang elke speler online is.",
+          files: [
+            "server/src/rooms/schema/WorldState.ts",
+            "server/src/rooms/WorldRoom.ts",
+            "client/src/main.ts"
+          ],
+          why: "Extra state en periodieke updates leren.",
+          steps: [
+            "Voeg onlineSeconds field toe aan Player.",
+            "Server verhoogt elke seconde teller.",
+            "Client toont teller bij remote labels of HUD lijst."
+          ],
+          pseudo: [
+            "every 1 sec: for each player -> onlineSeconds++",
+            "client listens and renders values"
+          ],
+          result: "Je hebt een mini score/leaderboard idee."
+        },
+        {
+          id: 16,
+          title: "Finale demo story",
+          time: "20 min",
+          level: "Demo",
+          goal: "Alles netjes presenteren in 3 minuten.",
+          files: [
+            "README.md",
+            "tutorial.html"
+          ],
+          why: "Software development = bouwen + uitleggen.",
+          steps: [
+            "Maak korte demo-flow: login, bewegen, multiplayer, 1 extra feature.",
+            "Leg uit welke bestanden je hebt aangepast.",
+            "Laat 1 bugfix moment zien en wat je hebt geleerd.",
+            "Commit je eindversie."
+          ],
+          pseudo: [
+            "start app",
+            "show core gameplay",
+            "show one custom feature",
+            "reflect what learned"
+          ],
+          result: "Je laat zien dat je template echt hebt uitgebreid."
+        }
+      ];
+
+      const KEY = "mbo-3d-tutorial-v2";
+      const list = document.getElementById("storyList");
+      const details = document.getElementById("storyDetails");
+      const progressBar = document.getElementById("progressBar");
+      const progressText = document.getElementById("progressText");
+
+      const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+      let active = 1;
+
+      function renderList() {
+        list.innerHTML = "";
+
+        for (const story of stories) {
+          const li = document.createElement("li");
+          li.className = "nav-item";
+          const checked = Boolean(saved[story.id]);
+
+          li.innerHTML = `
+            <label>
+              <input class="check" type="checkbox" data-id="${story.id}" ${checked ? "checked" : ""}>
+              Story ${story.id}
+            </label>
+            <button class="story-btn ${active === story.id ? "active" : ""}" data-open="${story.id}">
+              ${story.title}
+            </button>
+          `;
+
+          list.appendChild(li);
+        }
+      }
+
+      function renderProgress() {
+        const done = stories.filter((s) => saved[s.id]).length;
+        const pct = Math.round((done / stories.length) * 100);
+        progressBar.style.width = `${pct}%`;
+        progressText.textContent = `${done} van ${stories.length} klaar (${pct}%)`;
+      }
+
+      function htmlEscape(text) {
+        return text
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function renderDetails(id) {
+        const story = stories.find((s) => s.id === id);
+        if (!story) return;
+
+        const fileHtml = story.files
+          .map((file) => `<li>${htmlEscape(file)}</li>`)
+          .join("");
+
+        const stepHtml = story.steps
+          .map((step) => `<li>${htmlEscape(step)}</li>`)
+          .join("");
+
+        const pseudoText = story.pseudo.join("\n");
+
+        details.innerHTML = `
+          <h2>Story ${story.id}: ${htmlEscape(story.title)}</h2>
+          <p>
+            <span class="pill">Tijd: ${htmlEscape(story.time)}</span>
+            <span class="pill">Niveau: ${htmlEscape(story.level)}</span>
+          </p>
+
+          <h3>Leerdoel</h3>
+          <p>${htmlEscape(story.goal)}</p>
+
+          <h3>Waarom doen we dit?</h3>
+          <p>${htmlEscape(story.why)}</p>
+
+          <h3>Werk in deze bestanden</h3>
+          <ul class="file-list">${fileHtml}</ul>
+
+          <h3>Stappen</h3>
+          <ol class="steps">${stepHtml}</ol>
+
+          <h3>Pseudocode</h3>
+          <pre class="code">${htmlEscape(pseudoText)}</pre>
+
+          <h3>Verwacht resultaat</h3>
+          <div class="ok">${htmlEscape(story.result)}</div>
+
+          ${story.id <= 3
+            ? '<p class="warn" style="margin-top:12px;"><strong>Setup tip:</strong> bij fouten eerst checken of server draait op poort 2567 en of je .env correct is ingevuld.</p>'
+            : ""}
+        `;
+      }
+
+      list.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        const id = Number(target.dataset.id);
+        if (!id) return;
+
+        saved[id] = target.checked;
+        localStorage.setItem(KEY, JSON.stringify(saved));
+        renderProgress();
+      });
+
+      list.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+
+        const btn = target.closest("button[data-open]");
+        if (!btn) return;
+
+        active = Number(btn.dataset.open);
+        renderList();
+        renderDetails(active);
+      });
+
+      renderList();
+      renderProgress();
+      renderDetails(active);
+    </script>
+  </body>
+</html>
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MBO Tutorial - Multiplayer 3D Wereld</title>
+    <style>
+      :root {
+        --bg-1: #f3efe2;
+        --bg-2: #d8eadc;
+        --card: #fffdf7;
+        --line: #dccfb6;
+        --text: #2a2a24;
+        --muted: #5f5c52;
+        --accent: #cf5f2e;
+        --accent-2: #1d7d6b;
+        --ok: #1d7d6b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          linear-gradient(120deg, rgba(207, 95, 46, 0.1), transparent 35%),
+          radial-gradient(circle at 80% 15%, rgba(29, 125, 107, 0.18), transparent 35%),
+          linear-gradient(180deg, var(--bg-1), var(--bg-2));
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        border-right: 1px solid var(--line);
+        background: rgba(255, 253, 247, 0.92);
+        backdrop-filter: blur(8px);
+        padding: 18px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+      }
+
+      .main {
+        padding: 26px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.05);
+      }
+
+      h1,
+      h2,
+      h3 {
+        margin-top: 0;
+      }
+
+      h1 {
+        letter-spacing: 0.4px;
+      }
+
+      .small {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .progress-wrap {
+        height: 16px;
+        background: #efe5d5;
+        border-radius: 999px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+      }
+
+      .progress-bar {
+        width: 0;
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transition: width 0.25s ease;
+      }
+
+      .pill {
+        display: inline-block;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 12px;
+        margin-right: 6px;
+        margin-bottom: 6px;
+        color: var(--muted);
+        background: #fff;
+      }
+
+      .nav-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+
+      .nav-item {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        background: #fff;
+      }
+
+      .story-btn {
+        width: 100%;
+        text-align: left;
+        border: 0;
+        background: transparent;
+        padding: 6px;
+        border-radius: 8px;
+        cursor: pointer;
+        color: var(--text);
+      }
+
+      .story-btn:hover,
+      .story-btn.active {
+        background: rgba(29, 125, 107, 0.12);
+      }
+
+      .check {
+        margin-right: 8px;
+      }
+
+      .steps {
+        margin-top: 4px;
+        margin-bottom: 0;
+        padding-left: 20px;
+      }
+
+      .code {
+        background: #2a2a24;
+        color: #fdf7ea;
+        border-radius: 10px;
+        padding: 12px;
+        overflow-x: auto;
+        font-family: Consolas, Monaco, monospace;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .warn {
+        border-left: 4px solid var(--accent);
+        background: rgba(207, 95, 46, 0.08);
+        padding: 10px;
+        border-radius: 8px;
+      }
+
+      .ok {
+        border-left: 4px solid var(--ok);
+        background: rgba(29, 125, 107, 0.1);
+        padding: 10px;
+        border-radius: 8px;
+      }
+
+      .file-list {
+        margin: 0;
+        padding-left: 20px;
+      }
+
+      .footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 24px;
+      }
+
+      @media (max-width: 980px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          position: static;
+          height: auto;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="card">
+          <h2>Student Roadmap</h2>
+          <p class="small">Werk van boven naar beneden. Vink af wat je klaar hebt.</p>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <p class="small" id="progressText">0 van 16 klaar (0%)</p>
+        </div>
+
+        <div class="card">
+          <h3>Stories</h3>
+          <ul class="nav-list" id="storyList"></ul>
+        </div>
+
+        <div class="card">
+          <h3>Codebase Start</h3>
+          <span class="pill">client/src/main.ts:23</span>
+          <span class="pill">client/src/main.ts:132</span>
+          <span class="pill">server/src/index.ts:22</span>
+          <span class="pill">server/src/rooms/WorldRoom.ts:14</span>
+          <span class="pill">server/src/rooms/schema/WorldState.ts:25</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="card">
+          <h1>Multiplayer 3D Wereld - Uitbreid Tutorial</h1>
+          <p>
+            Dit is geen losse theorie. Dit is een praktische bouwgids op MBO niveau.
+            Je start vanuit de huidige template en breidt stap voor stap uit met coole features.
+          </p>
+          <div class="ok">
+            Doel: je leert waar de code staat, hoe data stroomt, en hoe je veilig nieuwe features toevoegt.
+          </div>
+        </div>
+
+        <div class="card" id="storyDetails"></div>
+
+        <p class="footer">
+          Tip docent: laat studenten na elke 2 stories een mini demo doen in 2 browser tabs.
+        </p>
+      </main>
+    </div>
+
+    <script>
+      const stories = [
+        {
+          id: 1,
+          title: "Setup: lokale start en basischeck",
+          time: "20-30 min",
+          level: "Start",
+          goal: "Project lokaal opstarten en snappen wat client/server is.",
+          files: [
+            "package.json",
+            "client/package.json",
+            "server/package.json",
+            "server/src/index.ts (regel 9, 14, 22)"
+          ],
+          why: "Zonder werkende lokale setup kun je niks debuggen.",
+          steps: [
+            "Run npm install in de root.",
+            "Run npm run dev in de root.",
+            "Open browser op Vite URL.",
+            "Check server health op http://localhost:2567/health.",
+            "Lees server/src/index.ts om te zien waar room \"world\" wordt geregistreerd."
+          ],
+          pseudo: [
+            "start dev -> start client + server",
+            "if health ok then ga door",
+            "if health fail then check poort 2567"
+          ],
+          result: "Je app start en je weet welke processen draaien."
+        },
+        {
+          id: 2,
+          title: "Setup: Supabase project maken",
+          time: "25-30 min",
+          level: "Start",
+          goal: "Supabase project en API keys klaarzetten.",
+          files: [
+            "supabase/schema.sql",
+            ".env.example",
+            ".env"
+          ],
+          why: "Voor guest login en database data heb je Supabase nodig.",
+          steps: [
+            "Maak een nieuw Supabase project.",
+            "Open SQL Editor en plak inhoud van supabase/schema.sql.",
+            "Voer SQL uit.",
+            "Kopieer URL + anon key + service role key.",
+            "Maak .env op basis van .env.example en vul alle velden in."
+          ],
+          pseudo: [
+            "create supabase project",
+            "run schema.sql",
+            "set env vars"
+          ],
+          result: "Database tabellen players en messages bestaan en env is gevuld."
+        },
+        {
+          id: 3,
+          title: "Setup: env en fallback begrijpen",
+          time: "20 min",
+          level: "Start",
+          goal: "Snappen wanneer env nodig is en wanneer fallback werkt.",
+          files: [
+            "client/src/main.ts (regel 104 loginGuest)",
+            "server/src/services/supabase.ts"
+          ],
+          why: "Je voorkomt veel frustratie als je snapt wat er gebeurt zonder keys.",
+          steps: [
+            "Lees loginGuest in client/src/main.ts.",
+            "Lees supabase service op server.",
+            "Test 1x met lege env key en 1x met gevulde key.",
+            "Noteer verschil in gedrag in eigen woorden."
+          ],
+          pseudo: [
+            "if env missing -> random guest id",
+            "if env exists -> signInAnonymously",
+            "server upsert alleen als supabase client bestaat"
+          ],
+          result: "Je snapt waarom lokaal testen nog werkt zonder complete cloud setup."
+        },
+        {
+          id: 4,
+          title: "Codebase tour: client render loop",
+          time: "25 min",
+          level: "Basis",
+          goal: "Snappen hoe Three.js scene elke frame wordt geupdate.",
+          files: [
+            "client/src/main.ts (regel 23 scene)",
+            "client/src/main.ts (regel 52 localPlayer)",
+            "client/src/main.ts (regel 171 loop)"
+          ],
+          why: "Game-code draait in een loop. Dat is de kern van realtime apps.",
+          steps: [
+            "Zoek scene, camera, renderer.",
+            "Zoek loop() en requestAnimationFrame.",
+            "Voeg een tijdelijke console.log toe om frame updates te zien.",
+            "Verwijder console.log weer."
+          ],
+          pseudo: [
+            "while game is running",
+            "  move player",
+            "  render scene",
+            "  next frame"
+          ],
+          result: "Je begrijpt waar beweging en rendering plaatsvinden."
+        },
+        {
+          id: 5,
+          title: "Feature: sprint (Shift) toevoegen",
+          time: "30 min",
+          level: "Basis",
+          goal: "Sneller lopen met Shift.",
+          files: [
+            "client/src/main.ts (regel 72 moveLocalPlayer)"
+          ],
+          why: "Kleine gameplay verbeteringen leren je input logic aanpassen.",
+          steps: [
+            "Lees moveLocalPlayer().",
+            "Detecteer shift key in keys set.",
+            "Maak speed = 4 of 7 bij sprint.",
+            "Test sprint in browser."
+          ],
+          pseudo: [
+            "speed = 4",
+            "if shift pressed -> speed = 7",
+            "apply movement with speed"
+          ],
+          result: "Speler heeft normale loop en sprint mode."
+        },
+        {
+          id: 6,
+          title: "Feature: spelernaam boven remote speler",
+          time: "30 min",
+          level: "Basis",
+          goal: "Andere spelers krijgen een zichtbaar label.",
+          files: [
+            "client/src/main.ts (regel 122 createRemotePlayer)",
+            "client/index.html"
+          ],
+          why: "Feedback maakt multiplayer direct duidelijker.",
+          steps: [
+            "Maak simpele HTML overlay of canvas label per remote speler.",
+            "Gebruik player.name uit state.",
+            "Update label positie als speler beweegt.",
+            "Verwijder label bij onRemove."
+          ],
+          pseudo: [
+            "onAdd remote player -> create mesh + label",
+            "onChange -> update mesh pos + label pos",
+            "onRemove -> remove mesh + label"
+          ],
+          result: "Je ziet welke speler wie is."
+        },
+        {
+          id: 7,
+          title: "Codebase tour: server room flow",
+          time: "25 min",
+          level: "Basis",
+          goal: "Snappen wat server doet bij join, move, leave.",
+          files: [
+            "server/src/rooms/WorldRoom.ts (regel 14 onCreate)",
+            "server/src/rooms/WorldRoom.ts (regel 27 onJoin)",
+            "server/src/rooms/WorldRoom.ts (regel 35 onLeave)"
+          ],
+          why: "Multiplayer bugs los je vaak op in room logic.",
+          steps: [
+            "Lees onCreate -> waar messages worden ontvangen.",
+            "Lees onJoin -> waar speler in state komt.",
+            "Lees onLeave -> waar speler wordt verwijderd.",
+            "Schrijf in 5 zinnen hoe data loopt."
+          ],
+          pseudo: [
+            "client joins -> create Player -> state.players.set",
+            "client move msg -> update x y z",
+            "client leave -> state.players.delete"
+          ],
+          result: "Je weet waar je server-features moet toevoegen."
+        },
+        {
+          id: 8,
+          title: "Feature: wereldgrenzen",
+          time: "30 min",
+          level: "Basis",
+          goal: "Speler kan niet buiten de map lopen.",
+          files: [
+            "client/src/main.ts (regel 72 moveLocalPlayer)"
+          ],
+          why: "Je leert gameplay rules afdwingen.",
+          steps: [
+            "Kies mapgrens, bv min/max = -18 en 18.",
+            "Clamp x en z na beweging.",
+            "Test door tegen rand te lopen."
+          ],
+          pseudo: [
+            "x = clamp(x, -18, 18)",
+            "z = clamp(z, -18, 18)"
+          ],
+          result: "Speler blijft binnen de speelwereld."
+        },
+        {
+          id: 9,
+          title: "Feature: simpele minimap",
+          time: "30 min",
+          level: "Uitbreiding",
+          goal: "Kleine 2D kaart met jouw positie.",
+          files: [
+            "client/index.html",
+            "client/src/main.ts"
+          ],
+          why: "UI en gameplay combineren is goede oefening.",
+          steps: [
+            "Maak rechtsboven een minimap div of canvas.",
+            "Projecteer speler x/z naar 2D coordinaten.",
+            "Update minimap elke frame."
+          ],
+          pseudo: [
+            "mapX = normalize(player.x)",
+            "mapY = normalize(player.z)",
+            "draw dot on minimap"
+          ],
+          result: "Je hebt live positie-feedback."
+        },
+        {
+          id: 10,
+          title: "Feature: chat MVP",
+          time: "30 min",
+          level: "Uitbreiding",
+          goal: "Spelers sturen korte berichten in room.",
+          files: [
+            "client/index.html",
+            "client/src/main.ts",
+            "server/src/rooms/WorldRoom.ts"
+          ],
+          why: "Realtime events naast movement leren is belangrijk.",
+          steps: [
+            "Maak chat input + send knop in HUD.",
+            "Stuur bericht naar server via room.send('chat').",
+            "Server broadcast chat event naar room.",
+            "Client toont laatste 10 berichten."
+          ],
+          pseudo: [
+            "client -> send chat",
+            "server -> broadcast chat",
+            "clients -> append message list"
+          ],
+          result: "Je hebt werkende multiplayer chat."
+        },
+        {
+          id: 11,
+          title: "Feature: chat opslaan in Supabase",
+          time: "30 min",
+          level: "Uitbreiding",
+          goal: "Nieuwe chatberichten naar messages tabel schrijven.",
+          files: [
+            "server/src/services/supabase.ts",
+            "server/src/rooms/WorldRoom.ts",
+            "supabase/schema.sql"
+          ],
+          why: "Je leert realtime + opslag combineren.",
+          steps: [
+            "Maak saveMessage functie in supabase service.",
+            "Roep saveMessage aan bij chat event.",
+            "Check messages tabel in Supabase dashboard."
+          ],
+          pseudo: [
+            "on chat message",
+            "  insert into messages(player_id, text)",
+            "  ignore fail if db offline"
+          ],
+          result: "Chat staat in database."
+        },
+        {
+          id: 12,
+          title: "Feature: spawn punten",
+          time: "25 min",
+          level: "Uitbreiding",
+          goal: "Spelers starten op random positie.",
+          files: [
+            "server/src/rooms/WorldRoom.ts"
+          ],
+          why: "Je leert server-authority voor startstate.",
+          steps: [
+            "Maak array met spawn punten.",
+            "Kies random punt bij onJoin.",
+            "Zet player.x en player.z op spawn."
+          ],
+          pseudo: [
+            "spawn = random(spawnPoints)",
+            "player.x = spawn.x",
+            "player.z = spawn.z"
+          ],
+          result: "Spelers komen niet meer allemaal op 0,0."
+        },
+        {
+          id: 13,
+          title: "Feature: kleur kiezen per speler",
+          time: "30 min",
+          level: "Uitbreiding",
+          goal: "Elke speler krijgt een eigen kleur.",
+          files: [
+            "server/src/rooms/schema/WorldState.ts",
+            "server/src/rooms/WorldRoom.ts",
+            "client/src/main.ts"
+          ],
+          why: "Je leert state uitbreiden met extra veld.",
+          steps: [
+            "Voeg color field toe aan Player schema.",
+            "Geef random kleur bij onJoin.",
+            "Gebruik kleur op client mesh materiaal."
+          ],
+          pseudo: [
+            "player.color = randomHex()",
+            "onAdd -> mesh.material.color = player.color"
+          ],
+          result: "Elke speler is visueel uniek."
+        },
+        {
+          id: 14,
+          title: "Feature: reconnect vriendelijk maken",
+          time: "25 min",
+          level: "Uitbreiding",
+          goal: "Nette melding en retry-knop bij connect fout.",
+          files: [
+            "client/index.html",
+            "client/src/main.ts"
+          ],
+          why: "Echte apps hebben nette foutpaden nodig.",
+          steps: [
+            "Maak retry knop in HUD.",
+            "Bij connect error: toon knop + fouttekst.",
+            "Klik retry -> opnieuw connectMultiplayer() proberen."
+          ],
+          pseudo: [
+            "if connect fails -> show retry button",
+            "on retry click -> connectMultiplayer()"
+          ],
+          result: "Je app voelt robuuster voor gebruikers."
+        },
+        {
+          id: 15,
+          title: "Feature: eenvoudige score (tijd online)",
+          time: "30 min",
+          level: "Challenge",
+          goal: "Toon hoe lang elke speler online is.",
+          files: [
+            "server/src/rooms/schema/WorldState.ts",
+            "server/src/rooms/WorldRoom.ts",
+            "client/src/main.ts"
+          ],
+          why: "Extra state en periodieke updates leren.",
+          steps: [
+            "Voeg onlineSeconds field toe aan Player.",
+            "Server verhoogt elke seconde teller.",
+            "Client toont teller bij remote labels of HUD lijst."
+          ],
+          pseudo: [
+            "every 1 sec: for each player -> onlineSeconds++",
+            "client listens and renders values"
+          ],
+          result: "Je hebt een mini score/leaderboard idee."
+        },
+        {
+          id: 16,
+          title: "Finale demo story",
+          time: "20 min",
+          level: "Demo",
+          goal: "Alles netjes presenteren in 3 minuten.",
+          files: [
+            "README.md",
+            "tutorial.html"
+          ],
+          why: "Software development = bouwen + uitleggen.",
+          steps: [
+            "Maak korte demo-flow: login, bewegen, multiplayer, 1 extra feature.",
+            "Leg uit welke bestanden je hebt aangepast.",
+            "Laat 1 bugfix moment zien en wat je hebt geleerd.",
+            "Commit je eindversie."
+          ],
+          pseudo: [
+            "start app",
+            "show core gameplay",
+            "show one custom feature",
+            "reflect what learned"
+          ],
+          result: "Je laat zien dat je template echt hebt uitgebreid."
+        }
+      ];
+
+      const KEY = "mbo-3d-tutorial-v2";
+      const list = document.getElementById("storyList");
+      const details = document.getElementById("storyDetails");
+      const progressBar = document.getElementById("progressBar");
+      const progressText = document.getElementById("progressText");
+
+      const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+      let active = 1;
+
+      function renderList() {
+        list.innerHTML = "";
+
+        for (const story of stories) {
+          const li = document.createElement("li");
+          li.className = "nav-item";
+          const checked = Boolean(saved[story.id]);
+
+          li.innerHTML = `
+            <label>
+              <input class="check" type="checkbox" data-id="${story.id}" ${checked ? "checked" : ""}>
+              Story ${story.id}
+            </label>
+            <button class="story-btn ${active === story.id ? "active" : ""}" data-open="${story.id}">
+              ${story.title}
+            </button>
+          `;
+
+          list.appendChild(li);
+        }
+      }
+
+      function renderProgress() {
+        const done = stories.filter((s) => saved[s.id]).length;
+        const pct = Math.round((done / stories.length) * 100);
+        progressBar.style.width = `${pct}%`;
+        progressText.textContent = `${done} van ${stories.length} klaar (${pct}%)`;
+      }
+
+      function htmlEscape(text) {
+        return text
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function renderDetails(id) {
+        const story = stories.find((s) => s.id === id);
+        if (!story) return;
+
+        const fileHtml = story.files
+          .map((file) => `<li>${htmlEscape(file)}</li>`)
+          .join("");
+
+        const stepHtml = story.steps
+          .map((step) => `<li>${htmlEscape(step)}</li>`)
+          .join("");
+
+        const pseudoText = story.pseudo.join("\n");
+
+        details.innerHTML = `
+          <h2>Story ${story.id}: ${htmlEscape(story.title)}</h2>
+          <p>
+            <span class="pill">Tijd: ${htmlEscape(story.time)}</span>
+            <span class="pill">Niveau: ${htmlEscape(story.level)}</span>
+          </p>
+
+          <h3>Leerdoel</h3>
+          <p>${htmlEscape(story.goal)}</p>
+
+          <h3>Waarom doen we dit?</h3>
+          <p>${htmlEscape(story.why)}</p>
+
+          <h3>Werk in deze bestanden</h3>
+          <ul class="file-list">${fileHtml}</ul>
+
+          <h3>Stappen</h3>
+          <ol class="steps">${stepHtml}</ol>
+
+          <h3>Pseudocode</h3>
+          <pre class="code">${htmlEscape(pseudoText)}</pre>
+
+          <h3>Verwacht resultaat</h3>
+          <div class="ok">${htmlEscape(story.result)}</div>
+
+          ${story.id <= 3
+            ? '<p class="warn" style="margin-top:12px;"><strong>Setup tip:</strong> bij fouten eerst checken of server draait op poort 2567 en of je .env correct is ingevuld.</p>'
+            : ""}
+        `;
+      }
+
+      list.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        const id = Number(target.dataset.id);
+        if (!id) return;
+
+        saved[id] = target.checked;
+        localStorage.setItem(KEY, JSON.stringify(saved));
+        renderProgress();
+      });
+
+      list.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+
+        const btn = target.closest("button[data-open]");
+        if (!btn) return;
+
+        active = Number(btn.dataset.open);
+        renderList();
+        renderDetails(active);
+      });
+
+      renderList();
+      renderProgress();
+      renderDetails(active);
+    </script>
+  </body>
+</html>
